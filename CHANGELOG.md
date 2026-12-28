@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.43 — 2026-12-29
+
+### Fixed
+- **`/map?id=<slug>` links reach their item.** The id was looked up once, 0.5 s after the first Finsweet batch; an item in a later batch was never found and the map stayed on all of Syria. Every render now looks for it until it is found.
+  - The search ends when the visitor moves the map, opens or closes a card, or picks a search result, so a late item never pulls the map away from them.
+
+Tested over the live page: Arabic, English and phone width reach the project and open its card; dragging first keeps the visitor's view; closing the card keeps it closed; a map without `?id=` opens exactly as before.
+
 ## v1.0.42 — 2026-10-29
 
 ### Fixed

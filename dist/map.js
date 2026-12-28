@@ -2061,6 +2061,7 @@ function __rsp_main() {
       });
       // When the user picks a local result, also open the sidebar.
       geocoder.on("result", function (e) {
+        pendingLinkId = null;
         var rspId = e.result && e.result.properties && e.result.properties.rsp_id;
         if (rspId) {
           openSidebarFor(rspId);
@@ -2098,9 +2099,11 @@ function __rsp_main() {
   // templates ship items with `is--show` baked in from the Designer,
   // and every late Finsweet batch re-introduces them.
   var currentOpenId = null;
+  var pendingLinkId = null; // ?id= from the URL, until its item arrives
 
   function openSidebarFor(locId) {
     currentOpenId = locId;
+    pendingLinkId = null;
     jq(".locations-map_wrapper").addClass("is--show");
     var allItems = document.querySelectorAll(".locations-map_item");
     for (var i = 0; i < allItems.length; i++) allItems[i].classList.remove("is--show");
@@ -2169,6 +2172,7 @@ function __rsp_main() {
   // Delegation also covers cards injected later by Finsweet.
   function closeSidebar() {
     currentOpenId = null;
+    pendingLinkId = null;
     jq(".locations-map_wrapper").removeClass("is--show");
     jq(".locations-map_item").removeClass("is--show");
     stopRotation();
@@ -2323,6 +2327,7 @@ function __rsp_main() {
       restoreFromUrl();
       initialRenderDone = true;
     }
+    openLinkedItem();
   }
 
   // ---- URL state (deep links) -------------------------------
@@ -2365,17 +2370,28 @@ function __rsp_main() {
     } else if (st.center) {
       map.flyTo({ center: st.center, speed: 1.5, curve: 1 });
     }
-    if (st.id) {
-      // Wait briefly for features to be in source, then fly to it.
+    if (st.id) pendingLinkId = st.id;
+  }
+  // v1.0.43: the linked item may arrive in any Finsweet batch, not only
+  // the first one, so every render looks for it until it is found. The
+  // visitor moving the map, opening another card or closing one ends the
+  // search: the link must not pull the map away from them later.
+  function openLinkedItem() {
+    if (!pendingLinkId) return;
+    var f = mapLocations.features.find(function (ff) { return ff.properties.id === pendingLinkId; });
+    if (f) {
+      // Wait briefly for the feature to be in source, then fly to it.
       setTimeout(function () {
-        var f = mapLocations.features.find(function (ff) { return ff.properties.id === st.id; });
-        if (!f) return;
+        if (pendingLinkId !== f.properties.id) return;
         map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 13), speed: 1.5, curve: 1,
           offset: (window.innerWidth && window.innerWidth < 768) ? [0, -Math.round(window.innerHeight * 0.24)] : [0, 0] });
-        openSidebarFor(st.id);
+        openSidebarFor(f.properties.id);
       }, 500);
     }
   }
+  map.on("movestart", function (e) {
+    if (e.originalEvent) pendingLinkId = null;
+  });
   // Update the URL on every map move so users can copy a link
   // representing exactly what they see. Throttled to moveend.
   map.on("moveend", function () {
@@ -2702,7 +2718,7 @@ function __rsp_main() {
   // breaking encapsulation. Read-only consumers expected.
   window.__rsp = {
     footprints: modelFootprints,
-    version: "1.0.42",
+    version: "1.0.43",
     map: map,
     config: cfg,
     sources: SOURCES,
@@ -2712,7 +2728,7 @@ function __rsp_main() {
     rerender: function () { renderNow(); },
     visibility: function () { return Object.assign({}, visibility); }
   };
-  console.log("[RSP] map.js v1.0.42 boot path attached (terrain kept on near 3D models, own building layer replaces basemap 3D objects, base-map buildings hidden under the real model footprint and inside model polygons, terrain on tilt, search from 3 letters, cluster colours, globe glow, place names without previous-era names, hover preview, models load near the view only). items in DOM:",
+  console.log("[RSP] map.js v1.0.43 boot path attached (terrain kept on near 3D models, own building layer replaces basemap 3D objects, base-map buildings hidden under the real model footprint and inside model polygons, terrain on tilt, search from 3 letters, cluster colours, globe glow, place names without previous-era names, hover preview, models load near the view only, ?id= links wait for their item). items in DOM:",
     document.querySelectorAll(".locations-map_item").length);
   })();
   } catch (e) {
