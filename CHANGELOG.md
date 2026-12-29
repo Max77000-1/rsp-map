@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.44 — 2026-12-29
+
+### Fixed
+- **No stray cards while the map is still loading.** With a card open, every Finsweet batch dropped 100+ extra cards into the side panel (items the Designer template ships with `is--show`), and they stayed until the debounced render swept them 0.4 s after the batch stream paused. Batches arrive every 0.2-3 s for up to a minute on a phone, so the panel kept flickering with different cards until loading ended (Maher, 2026-12-29). The sweep now also runs inside the item observer, which fires before the browser paints, so those cards are never drawn.
+
+Tested over the live Arabic page with a card opened during loading (headless Chromium, CPU 2x slower): v1.0.43 showed stray cards 7 times in 33 s (up to 9 at once, 270 marked shown); v1.0.44 showed only the opened card from the tap to the last of the 1,817 items.
+
+### Known, not changed here
+- Loading takes long because the tenders list is 1,186 of the 1,817 items (12 of ~20 page fetches, each a full 1.7 MB page parsed by Finsweet). Phone emulation (CPU 4x, 4G): markers still arriving after 55 s.
+
 ## v1.0.43 — 2026-12-29
 
 ### Fixed

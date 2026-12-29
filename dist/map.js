@@ -2643,6 +2643,12 @@ function __rsp_main() {
       var n = document.querySelectorAll(".locations-map_item").length;
       if (n !== lastTotalSeen) {
         lastTotalSeen = n;
+        // v1.0.44: sweep the batch's baked-in `is--show` cards NOW, not in the
+        // debounced render. The observer runs before the browser paints, so
+        // they are never drawn. Before, each Finsweet batch (one every 0.2-3 s
+        // for up to a minute on a phone) re-armed the 400 ms debounce, and an
+        // open card's panel filled with 100+ stray cards until it fired.
+        stripStrayShownCards();
         schedule();
       }
     });
@@ -2718,7 +2724,7 @@ function __rsp_main() {
   // breaking encapsulation. Read-only consumers expected.
   window.__rsp = {
     footprints: modelFootprints,
-    version: "1.0.43",
+    version: "1.0.44",
     map: map,
     config: cfg,
     sources: SOURCES,
@@ -2728,7 +2734,7 @@ function __rsp_main() {
     rerender: function () { renderNow(); },
     visibility: function () { return Object.assign({}, visibility); }
   };
-  console.log("[RSP] map.js v1.0.43 boot path attached (terrain kept on near 3D models, own building layer replaces basemap 3D objects, base-map buildings hidden under the real model footprint and inside model polygons, terrain on tilt, search from 3 letters, cluster colours, globe glow, place names without previous-era names, hover preview, models load near the view only, ?id= links wait for their item). items in DOM:",
+  console.log("[RSP] map.js v1.0.44 boot path attached (terrain kept on near 3D models, own building layer replaces basemap 3D objects, base-map buildings hidden under the real model footprint and inside model polygons, terrain on tilt, search from 3 letters, cluster colours, globe glow, place names without previous-era names, hover preview, models load near the view only, ?id= links wait for their item, no stray cards while items load). items in DOM:",
     document.querySelectorAll(".locations-map_item").length);
   })();
   } catch (e) {
